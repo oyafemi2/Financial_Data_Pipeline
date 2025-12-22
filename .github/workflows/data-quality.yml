@@ -1,0 +1,59 @@
+name: Data Quality Checks
+
+on:
+  schedule:
+    # Runs at 10 AM UTC every day (after ETL)
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'data/**'
+
+jobs:
+  data-quality:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install great-expectations
+    
+    - name: Run data quality tests
+      run: |
+        echo "Running data quality checks..."
+        python -m pytest tests/test_data_quality.py -v
+    
+    - name: Check data freshness
+      run: |
+        echo "Checking data freshness..."
+        python scripts/check_freshness.py
+    
+    - name: Generate data quality report
+      run: |
+        echo "Generating data quality report..."
+        python scripts/generate_quality_report.py
+    
+    - name: Create quality check issue if failed
+      if: failure()
+      uses: actions/github-script@v6
+      with:
+        script: |
+          github.rest.issues.create({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            title: '🚨 Data Quality Check Failed',
+            body: 'The scheduled data quality check has failed. Please investigate.',
+            labels: ['data-quality', 'bug']
+          })
