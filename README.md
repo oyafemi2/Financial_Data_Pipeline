@@ -1,6 +1,6 @@
 # 📊 Financial Data Engineering Pipeline
 
-![GitHub Actions](https://img.shields.io/github/actions/workflow/status/oyafemi2/Financial_Data_Pipeline/tree/main/.github/workflows/daily-etl.yml?label=ETL%20Pipeline)
+![ETL Pipeline](https://img.shields.io/github/actions/workflow/status/oyafemi2/Financial_Data_Pipeline/daily-etl.yml?branch=main&label=ETL%20Pipeline)
 ![Python Version](https://img.shields.io/badge/python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
