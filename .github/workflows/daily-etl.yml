@@ -1,0 +1,77 @@
+name: Daily Financial Data Pipeline
+
+on:
+  schedule:
+    # Runs at 9 AM UTC every day (adjustable)
+    - cron: '0 9 * * *'
+  workflow_dispatch:  # Allows manual triggering
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - '.github/workflows/**'
+
+jobs:
+  run-etl-pipeline:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+    
+    - name: Run ETL Pipeline
+      id: run-pipeline
+      run: |
+        echo "Starting ETL pipeline at $(date)"
+        python src/main.py
+        echo "ETL pipeline completed at $(date)"
+    
+    - name: Check for new data files
+      id: check-files
+      run: |
+        echo "Checking for new data files..."
+        NEW_FILES=$(git status --porcelain data/ | wc -l)
+        echo "New files detected: $NEW_FILES"
+        echo "new_files=$NEW_FILES" >> $GITHUB_OUTPUT
+    
+    - name: Commit and push if new data exists
+      if: steps.check-files.outputs.new_files > 0
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add data/
+        git commit -m "🤖 Automated: Update financial data $(date +'%Y-%m-%d')"
+        git push
+    
+    - name: Create GitHub Release on Sunday
+      if: github.event_name == 'schedule' && success() && steps.check-files.outputs.new_files > 0
+      run: |
+        # Check if today is Sunday (0=Sunday)
+        if [ $(date +%u) -eq 0 ]; then
+          echo "Creating weekly release..."
+          gh release create "weekly-data-$(date +'%Y-%m-%d')" \
+            --title "Weekly Financial Data $(date +'%Y-%m-%d')" \
+            --notes "Automated weekly financial data release. Includes stock and crypto data."
+        else
+          echo "Not Sunday, skipping release creation."
+        fi
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    
+    - name: Upload pipeline logs
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: pipeline-logs
+        path: |
+          data/reports/
+        retention-days: 7
