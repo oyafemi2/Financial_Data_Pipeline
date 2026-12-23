@@ -41,8 +41,8 @@ financial-data-pipeline/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/financial-data-pipeline.git
-   cd financial-data-pipeline
+   git clone https://github.com/oyafemi2/Financial_Data_Pipeline.git
+   cd Financial_Data_Pipeline
 
 2. **Create virtual environment**
    python -m venv venv
@@ -51,5 +51,5 @@ financial-data-pipeline/
 3. **Install dependencies**
    pip install -r requirements.txt
    
-5. **Run the pipeline locally**
+4. **Run the pipeline locally**
    python src/main.py
